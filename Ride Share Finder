@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(CarpoolApp());
+
+class CarpoolApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Ride Share Finder',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: TripListScreen(),
+    );
+  }
+}
+
+class Trip {
+  String from;
+  String to;
+  String date;
+  String time;
+  String description;
+
+  Trip({
+    required this.from,
+    required this.to,
+    required this.date,
+    required this.time,
+    required this.description,
+  });
+}
+
+class TripListScreen extends StatefulWidget {
+  @override
+  _TripListScreenState createState() => _TripListScreenState();
+}
+
+class _TripListScreenState extends State<TripListScreen> {
+  List<Trip> trips = [];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Ride Share Finder'),
+      ),
+      body: trips.isEmpty
+          ? Center(child: Text('No available trips'))
+          : ListView.builder(
+              itemCount: trips.length,
+              itemBuilder: (context, index) {
+                final trip = trips[index];
+                return ListTile(
+                  title: Text('${trip.from} → ${trip.to}'),
+                  subtitle: Text('${trip.date} at ${trip.time}\n${trip.description}'),
+                  isThreeLine: true,
+                );
+              },
+            ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () async {
+          final newTrip = await Navigator.push<Trip>(
+            context,
+            MaterialPageRoute(builder: (context) => AddTripScreen()),
+          );
+          if (newTrip != null) {
+            setState(() {
+              trips.add(newTrip);
+            });
+          }
+        },
+        child: Icon(Icons.add),
+      ),
+    );
+  }
+}
+
+class AddTripScreen extends StatefulWidget {
+  @override
+  _AddTripScreenState createState() => _AddTripScreenState();
+}
+
+class _AddTripScreenState extends State<AddTripScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _fromController = TextEditingController();
+  final _toController = TextEditingController();
+  final _dateController = TextEditingController();
+  final _timeController = TextEditingController();
+  final _descriptionController = TextEditingController();
+
+  @override
+  void dispose() {
+    _fromController.dispose();
+    _toController.dispose();
+    _dateController.dispose();
+    _timeController.dispose();
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  void _saveTrip() {
+    if (_formKey.currentState!.validate()) {
+      final newTrip = Trip(
+        from: _fromController.text,
+        to: _toController.text,
+        date: _dateController.text,
+        time: _timeController.text,
+        description: _descriptionController.text,
+      );
+      Navigator.pop(context, newTrip);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Add Trip'),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            children: [
+              TextFormField(
+                controller: _fromController,
+                decoration: InputDecoration(labelText: 'From'),
+                validator: (value) => value!.isEmpty ? 'Please enter origin' : null,
+              ),
+              TextFormField(
+                controller: _toController,
+                decoration: InputDecoration(labelText: 'To'),
+                validator: (value) => value!.isEmpty ? 'Please enter destination' : null,
+              ),
+              TextFormField(
+                controller: _dateController,
+                decoration: InputDecoration(labelText: 'Date (dd.mm.yyyy)'),
+                validator: (value) => value!.isEmpty ? 'Please enter date' : null,
+              ),
+              TextFormField(
+                controller: _timeController,
+                decoration: InputDecoration(labelText: 'Time (hh:mm)'),
+                validator: (value) => value!.isEmpty ? 'Please enter time' : null,
+              ),
+              TextFormField(
+                controller: _descriptionController,
+                decoration: InputDecoration(labelText: 'Comment'),
+                maxLines: 3,
+              ),
+              SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _saveTrip,
+                child: Text('Save'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
